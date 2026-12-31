@@ -29,7 +29,26 @@ To change the owner's name in part 6, edit `OWNER` near the top of `capstone_dem
 
 To set the live map back to 00:00, run `bash start.sh` again and reload the page.
 
-Airflow is at http://localhost:8079.
+## All the pages
+
+They open on the computer that runs the demo, and none needs a login.
+
+| Page | Address |
+|:---|:---|
+| **Notebook**, the one to present from | http://localhost:8096 |
+| Live map | http://localhost:8095 |
+| Airflow, the four daily tasks | http://localhost:8079/dags/capstone_daily |
+
+The [dashboards](dashboards/README.md) are extra. Start them after the demo with `bash dashboards/start.sh`:
+
+| Dashboard | Address |
+|:---|:---|
+| 1 · What to check today | http://localhost:8097/d/today |
+| 2 · How the month went | http://localhost:8097/d/month |
+| 3 · What the rules miss | http://localhost:8097/d/missed |
+| 4 · One camera | http://localhost:8097/d/camera |
+| 5 · Can we trust the data? | http://localhost:8097/d/trust |
+| 6 · All the years | http://localhost:8097/d/years |
 
 ## Stop
 

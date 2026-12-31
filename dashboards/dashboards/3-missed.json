@@ -1,0 +1,537 @@
+{
+ "uid": "missed",
+ "title": "3 · What the rules miss",
+ "description": "Where the simple rules give no verdict, or the wrong one.",
+ "tags": [
+  "camera-health"
+ ],
+ "timezone": "utc",
+ "schemaVersion": 41,
+ "editable": true,
+ "graphTooltip": 1,
+ "time": {
+  "from": "2026-05-01T00:00:00Z",
+  "to": "2026-05-31T23:59:59Z"
+ },
+ "timepicker": {
+  "hidden": true
+ },
+ "refresh": "",
+ "templating": {
+  "list": [
+   {
+    "name": "day",
+    "label": "Day",
+    "type": "query",
+    "datasource": {
+     "type": "grafana-postgresql-datasource",
+     "uid": "cameras"
+    },
+    "query": "SELECT DISTINCT day::text FROM capstone.camera_daily ORDER BY 1 DESC",
+    "definition": "SELECT DISTINCT day::text FROM capstone.camera_daily ORDER BY 1 DESC",
+    "refresh": 1,
+    "sort": 0,
+    "multi": false,
+    "includeAll": false,
+    "current": {
+     "text": "2026-05-25",
+     "value": "2026-05-25"
+    },
+    "options": []
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "camera-health"
+   ],
+   "asDropdown": false,
+   "title": "",
+   "includeVars": false,
+   "keepTime": false
+  }
+ ],
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "All cities on $day",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 4
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value_and_name",
+    "orientation": "vertical",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT count(*) AS \"cameras\", count(*) FILTER (WHERE status IN ('silent', 'spike', 'normal')) AS \"judged\", count(*) FILTER (WHERE NOT status IN ('silent', 'spike', 'normal')) AS \"no verdict\",\nround(100.0 * count(*) FILTER (WHERE NOT status IN ('silent', 'spike', 'normal')) / nullif(count(*), 0)) AS \"% with no verdict\", count(*) FILTER (WHERE status = 'normal' AND violations > 0 AND usual >= 20 AND violations < 0.25 * usual) AS \"big drops called normal\" FROM capstone.camera_daily WHERE day = '$day'",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "Cameras with a verdict and without one, May 2026",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 9
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "lineWidth": 0,
+      "fillOpacity": 100,
+      "barWidthFactor": 0.7,
+      "showPoints": "never",
+      "pointSize": 6,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      },
+      "spanNulls": false,
+      "axisSoftMin": 0
+     },
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "judged"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#257de0"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "too few"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#a3a3a0"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "new"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#d3d3ce"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT day::timestamp AT TIME ZONE 'UTC' AS time, count(*) FILTER (WHERE status IN ('silent', 'spike', 'normal')) AS \"judged\", count(*) FILTER (WHERE status = 'too few') AS \"too few\", count(*) FILTER (WHERE status = 'new') AS \"new\"\nFROM capstone.camera_daily WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') GROUP BY day ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "barchart",
+   "title": "Who gets no verdict on $day",
+   "description": "",
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 9
+   },
+   "options": {
+    "xField": "cameras",
+    "orientation": "horizontal",
+    "stacking": "normal",
+    "showValue": "never",
+    "barWidth": 0.75,
+    "barRadius": 0.1,
+    "groupWidth": 0.8,
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    },
+    "xTickLabelRotation": 0
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     },
+     "custom": {
+      "fillOpacity": 100,
+      "lineWidth": 0,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "judged"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#257de0"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "too few"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#a3a3a0"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "new"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#d3d3ce"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS cameras, count(*) FILTER (WHERE status IN ('silent', 'spike', 'normal')) AS \"judged\", count(*) FILTER (WHERE status = 'too few') AS \"too few\", count(*) FILTER (WHERE status = 'new') AS \"new\"\nFROM capstone.camera_daily WHERE day = '$day' GROUP BY source ORDER BY count(*) DESC",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "table",
+   "title": "Big drops still called normal, May 2026",
+   "description": "Not zero, but under a quarter of a usual count of 20 or more. Silent only means exactly 0, so the demo says normal.",
+   "gridPos": {
+    "x": 0,
+    "y": 13,
+    "w": 12,
+    "h": 12
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "address"
+      },
+      "properties": [
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open this camera",
+          "url": "/d/camera/4-one-camera?var-camera=${__data.fields.camera_id}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "day"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 95
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "today"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 65
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "usual"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 65
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "% of usual"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 90
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "camera_id"
+      },
+      "properties": [
+       {
+        "id": "custom.hidden",
+        "value": true
+       },
+       {
+        "id": "custom.hideFrom",
+        "value": {
+         "viz": true
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT day::text AS day, address, CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS cameras, violations AS today, usual, round((100 * violations / usual)::numeric) AS \"% of usual\", camera_id\nFROM capstone.camera_daily WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') AND status = 'normal' AND violations > 0 AND usual >= 20 AND violations < 0.25 * usual ORDER BY violations / usual, usual DESC",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "table",
+   "title": "Called new on $day, but they used to count",
+   "description": "They used to count 5 or more a day, and today they are at 0. Too many of their last 8 same weekdays were empty, so the demo calls them new and raises no alert.",
+   "gridPos": {
+    "x": 12,
+    "y": 13,
+    "w": 12,
+    "h": 12
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "address"
+      },
+      "properties": [
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open this camera",
+          "url": "/d/camera/4-one-camera?var-camera=${__data.fields.camera_id}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "days quiet"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 85
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "camera_id"
+      },
+      "properties": [
+       {
+        "id": "custom.hidden",
+        "value": true
+       },
+       {
+        "id": "custom.hideFrom",
+        "value": {
+         "viz": true
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "WITH n AS (SELECT * FROM capstone.camera_daily WHERE day = '$day' AND status = 'new' AND violations = 0),\nl AS (SELECT n.*, x.last_day, x.first_day FROM n CROSS JOIN LATERAL (\n  SELECT max((violation_date AT TIME ZONE 'UTC')::date) AS last_day, min((violation_date AT TIME ZONE 'UTC')::date) AS first_day FROM own.camera_days s\n  WHERE s.camera_id = n.camera_id AND violations > 0 AND violation_date < '$day'::timestamp AT TIME ZONE 'UTC') x),\nb AS (SELECT l.*, (SELECT sum(violations) / 56 FROM own.camera_days s WHERE s.camera_id = l.camera_id\n  AND violation_date > (l.last_day - 56)::timestamp AT TIME ZONE 'UTC' AND violation_date <= l.last_day::timestamp AT TIME ZONE 'UTC') AS before FROM l)\nSELECT address, CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS cameras, last_day::text AS \"last counted\", '$day'::date - last_day AS \"days quiet\", round(before::numeric, 1) AS \"daily average before\", first_day::text AS \"first seen\", camera_id\nFROM b WHERE last_day - first_day >= 56 AND before >= 5 AND NOT (schedule = 'weekdays' AND extract(isodow FROM '$day'::date) > 5) ORDER BY before DESC",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+apiVersion: 1
+providers:
+  - {name: camera-health, folder: Camera health, type: file, allowUiUpdates: true, updateIntervalSeconds: 5, options: {path: /dash}}

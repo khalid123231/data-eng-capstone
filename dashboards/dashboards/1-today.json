@@ -1,0 +1,558 @@
+{
+ "uid": "today",
+ "title": "1 · What to check today",
+ "description": "Which cameras went quiet or spiked on one day, and is it one camera, an area or a whole city?",
+ "tags": [
+  "camera-health"
+ ],
+ "timezone": "utc",
+ "schemaVersion": 41,
+ "editable": true,
+ "graphTooltip": 1,
+ "time": {
+  "from": "2026-05-01T00:00:00Z",
+  "to": "2026-05-31T23:59:59Z"
+ },
+ "timepicker": {
+  "hidden": true
+ },
+ "refresh": "",
+ "templating": {
+  "list": [
+   {
+    "name": "day",
+    "label": "Day",
+    "type": "query",
+    "datasource": {
+     "type": "grafana-postgresql-datasource",
+     "uid": "cameras"
+    },
+    "query": "SELECT DISTINCT day::text FROM capstone.camera_daily ORDER BY 1 DESC",
+    "definition": "SELECT DISTINCT day::text FROM capstone.camera_daily ORDER BY 1 DESC",
+    "refresh": 1,
+    "sort": 0,
+    "multi": false,
+    "includeAll": false,
+    "current": {
+     "text": "2026-05-13",
+     "value": "2026-05-13"
+    },
+    "options": []
+   },
+   {
+    "name": "city",
+    "label": "City",
+    "type": "query",
+    "datasource": {
+     "type": "grafana-postgresql-datasource",
+     "uid": "cameras"
+    },
+    "query": "SELECT DISTINCT city FROM capstone.camera_daily ORDER BY 1",
+    "definition": "SELECT DISTINCT city FROM capstone.camera_daily ORDER BY 1",
+    "refresh": 1,
+    "sort": 0,
+    "multi": false,
+    "includeAll": false,
+    "current": {
+     "text": "San Francisco",
+     "value": "San Francisco"
+    },
+    "options": []
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "camera-health"
+   ],
+   "asDropdown": false,
+   "title": "",
+   "includeVars": false,
+   "keepTime": false
+  }
+ ],
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "$city on $day",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 4
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value_and_name",
+    "orientation": "vertical",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT count(*) FILTER (WHERE status = 'silent') AS \"silent\", count(*) FILTER (WHERE status = 'spike') AS \"spike\", count(*) FILTER (WHERE status = 'normal') AS \"normal\", count(*) FILTER (WHERE status = 'too few') AS \"too few\", count(*) FILTER (WHERE status = 'new') AS \"new\", count(*) AS \"all cameras\" FROM capstone.camera_daily WHERE day = '$day' AND city = '$city'",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "table",
+   "title": "How wide is the silence? (every city)",
+   "description": "Uses the demo's own rule (sql/alerts.sql). Read this first: if a whole source is silent, check the source before sending a crew.",
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 24,
+    "h": 6
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "what it means"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "citywide": {
+            "color": "#dc3c3d",
+            "text": "✖ Citywide: check the source"
+           },
+           "area quiet": {
+            "color": "#f18a59",
+            "text": "◆ Area quiet: look for something local"
+           },
+           "probably schools closed": {
+            "color": "#a3a3a0",
+            "text": "Probably schools closed: no alert"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "silent"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 90
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "judged"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 90
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS cameras, reading AS \"what it means\", place, silent, judged FROM (WITH judged AS (\n  SELECT * FROM capstone.camera_daily WHERE status IN ('silent', 'spike', 'normal')\n),\ngroups AS (\n  SELECT day, source, schedule, count(*) FILTER (WHERE status = 'silent') AS silent, count(*) AS judged\n  FROM judged GROUP BY day, source, schedule\n),\nareas AS (\n  SELECT day, source, area, count(*) FILTER (WHERE status = 'silent') AS silent, count(*) AS judged\n  FROM judged WHERE schedule = 'every day' AND area IS NOT NULL GROUP BY day, source, area\n)\nSELECT a.day, a.source, a.area AS place, a.silent, a.judged, 'area quiet' AS reading\nFROM areas a JOIN groups g ON g.day = a.day AND g.source = a.source AND g.schedule = 'every day'\nWHERE a.judged >= 3 AND 2 * a.silent >= a.judged AND (g.judged < 20 OR g.silent <= 0.2 * g.judged)\nUNION ALL\nSELECT day, source, 'whole source', silent, judged, 'citywide'\nFROM groups WHERE schedule = 'every day' AND judged >= 20 AND silent > 0.2 * judged\nUNION ALL\nSELECT day, source, 'weekday cameras', silent, judged, 'probably schools closed'\nFROM groups WHERE schedule = 'weekdays' AND 2 * silent > judged\nORDER BY 1, 2, 4 DESC) a\nWHERE day = '$day' ORDER BY reading = 'probably schools closed', reading <> 'citywide', silent DESC",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "geomap",
+   "title": "Where they are: $city",
+   "description": "Two cameras often share a pole. They are drawn side by side so you can see both.",
+   "gridPos": {
+    "x": 0,
+    "y": 10,
+    "w": 13,
+    "h": 17
+   },
+   "options": {
+    "view": {
+     "id": "fit",
+     "allLayers": true,
+     "padding": 8,
+     "lat": 37.77,
+     "lon": -122.44,
+     "zoom": 12
+    },
+    "basemap": {
+     "type": "default",
+     "name": "Map"
+    },
+    "tooltip": {
+     "mode": "details"
+    },
+    "controls": {
+     "showZoom": true,
+     "mouseWheelZoom": false,
+     "showAttribution": true
+    },
+    "layers": [
+     {
+      "type": "markers",
+      "name": "Cameras",
+      "location": {
+       "mode": "coords",
+       "latitude": "latitude",
+       "longitude": "longitude"
+      },
+      "tooltip": true,
+      "config": {
+       "showLegend": false,
+       "style": {
+        "color": {
+         "field": "status",
+         "fixed": "#257de0"
+        },
+        "size": {
+         "fixed": 6,
+         "min": 4,
+         "max": 12
+        },
+        "opacity": 1,
+        "symbol": {
+         "mode": "fixed",
+         "fixed": "img/icons/marker/circle.svg"
+        },
+        "lineWidth": 1
+       }
+      }
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "status"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "silent": {
+            "color": "#f18a59",
+            "text": "◆ silent",
+            "index": 0
+           },
+           "spike": {
+            "color": "#fbb315",
+            "text": "▲ spike",
+            "index": 1
+           },
+           "normal": {
+            "color": "#0aac23",
+            "text": "● normal",
+            "index": 2
+           },
+           "too few": {
+            "color": "#a3a3a0",
+            "text": "· too few",
+            "index": 3
+           },
+           "new": {
+            "color": "#d3d3ce",
+            "text": "▪ new",
+            "index": 4
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open this camera",
+          "url": "/d/camera/4-one-camera?var-camera=${__data.fields.camera_id}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "latitude"
+      },
+      "properties": [
+       {
+        "id": "custom.hideFrom",
+        "value": {
+         "tooltip": true,
+         "viz": false,
+         "legend": false
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "longitude"
+      },
+      "properties": [
+       {
+        "id": "custom.hideFrom",
+        "value": {
+         "tooltip": true,
+         "viz": false,
+         "legend": false
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "WITH d AS (SELECT * FROM capstone.camera_daily WHERE day = '$day' AND city = '$city'),\np AS (SELECT d.*, l.latitude, l.longitude FROM d CROSS JOIN LATERAL (\n  SELECT latitude, longitude FROM own.camera_days s WHERE s.camera_id = d.camera_id AND latitude IS NOT NULL ORDER BY violation_date DESC LIMIT 1) l)\nSELECT status, address, coalesce(area, '-') AS area, violations AS today, usual, camera_id, latitude,\n       longitude + 0.0015 * (row_number() OVER (PARTITION BY round(latitude::numeric, 3), round(longitude::numeric, 3) ORDER BY camera_id) - 1) AS longitude\nFROM p ORDER BY status IN ('silent', 'spike'), status",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "table",
+   "title": "Silent and spiking cameras, furthest from usual first",
+   "description": "Click an address to see that camera's history.",
+   "gridPos": {
+    "x": 13,
+    "y": 10,
+    "w": 11,
+    "h": 17
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "status"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "silent": {
+            "color": "#f18a59",
+            "text": "◆ silent",
+            "index": 0
+           },
+           "spike": {
+            "color": "#fbb315",
+            "text": "▲ spike",
+            "index": 1
+           },
+           "normal": {
+            "color": "#0aac23",
+            "text": "● normal",
+            "index": 2
+           },
+           "too few": {
+            "color": "#a3a3a0",
+            "text": "· too few",
+            "index": 3
+           },
+           "new": {
+            "color": "#d3d3ce",
+            "text": "▪ new",
+            "index": 4
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background",
+         "mode": "basic"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 110
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "address"
+      },
+      "properties": [
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open this camera",
+          "url": "/d/camera/4-one-camera?var-camera=${__data.fields.camera_id}"
+         }
+        ]
+       },
+       {
+        "id": "custom.width",
+        "value": 210
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "today"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 70
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "usual"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 70
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "camera_id"
+      },
+      "properties": [
+       {
+        "id": "custom.hideFrom",
+        "value": {
+         "viz": true
+        }
+       },
+       {
+        "id": "custom.hidden",
+        "value": true
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT address, status, violations AS today, usual, coalesce(area, '-') AS area, camera_id FROM capstone.camera_daily\nWHERE day = '$day' AND city = '$city' AND status IN ('silent', 'spike') ORDER BY gap DESC",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  }
+ ]
+}
