@@ -52,5 +52,6 @@ $FLINK ./bin/sql-client.sh -f /live/flink.sql < /dev/null > /tmp/camera_flink.lo
 grep -q 'Job ID' /tmp/camera_flink.log && ! grep -q ERROR /tmp/camera_flink.log || { tail -30 /tmp/camera_flink.log; exit 1; }
 docker compose up -d maps
 docker compose up -d --wait notebook
+docker compose up -d kafka-ui pgweb || echo "The Kafka and Postgres pages did not start. The demo works without them."
 
 echo; echo "Ready. Open http://localhost:${NOTEBOOK_PORT:-8096}"
