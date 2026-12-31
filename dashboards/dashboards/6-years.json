@@ -1,0 +1,585 @@
+{
+ "uid": "years",
+ "title": "6 · All the years",
+ "description": "1.76 million camera-days from 2014 to 2026.",
+ "tags": [
+  "camera-health"
+ ],
+ "timezone": "utc",
+ "schemaVersion": 41,
+ "editable": true,
+ "graphTooltip": 1,
+ "time": {
+  "from": "2014-07-01T00:00:00Z",
+  "to": "2026-12-31T00:00:00Z"
+ },
+ "timepicker": {
+  "hidden": false
+ },
+ "refresh": "",
+ "templating": {
+  "list": []
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "camera-health"
+   ],
+   "asDropdown": false,
+   "title": "",
+   "includeVars": false,
+   "keepTime": false
+  }
+ ],
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 4
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value_and_name",
+    "orientation": "vertical",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT count(DISTINCT camera_id) AS \"cameras\", count(*) AS \"camera-days\", sum(violations) AS \"violations\", count(DISTINCT source) AS \"sources\", count(DISTINCT city) AS \"cities\" FROM own.camera_days",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "Chicago speed: violations each month",
+   "description": "Each chart has its own scale. The last month may be incomplete.",
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 7
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "barWidthFactor": 0.7,
+      "showPoints": "never",
+      "pointSize": 6,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "spanNulls": false,
+      "axisSoftMin": 0
+     },
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "violations"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#257de0"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT date_trunc('month', violation_date AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS time, sum(violations) AS violations FROM own.camera_days WHERE source = 'chi_speed' AND $__timeFilter(violation_date) GROUP BY 1 ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "timeseries",
+   "title": "Chicago red light: violations each month",
+   "description": "Each chart has its own scale. The last month may be incomplete.",
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 7
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "barWidthFactor": 0.7,
+      "showPoints": "never",
+      "pointSize": 6,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "spanNulls": false,
+      "axisSoftMin": 0
+     },
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "violations"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#257de0"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT date_trunc('month', violation_date AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS time, sum(violations) AS violations FROM own.camera_days WHERE source = 'chi_red' AND $__timeFilter(violation_date) GROUP BY 1 ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "San Francisco speed: violations each month",
+   "description": "Each chart has its own scale. The last month may be incomplete.",
+   "gridPos": {
+    "x": 0,
+    "y": 11,
+    "w": 12,
+    "h": 7
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "barWidthFactor": 0.7,
+      "showPoints": "never",
+      "pointSize": 6,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "spanNulls": false,
+      "axisSoftMin": 0
+     },
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "violations"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#257de0"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT date_trunc('month', violation_date AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS time, sum(violations) AS violations FROM own.camera_days WHERE source = 'sf_speed' AND $__timeFilter(violation_date) GROUP BY 1 ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Canberra: violations each month",
+   "description": "Each chart has its own scale. The last month may be incomplete.",
+   "gridPos": {
+    "x": 12,
+    "y": 11,
+    "w": 12,
+    "h": 7
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "barWidthFactor": 0.7,
+      "showPoints": "never",
+      "pointSize": 6,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "spanNulls": false,
+      "axisSoftMin": 0
+     },
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "violations"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#257de0"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT date_trunc('month', violation_date AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS time, sum(violations) AS violations FROM own.camera_days WHERE source = 'act_fixed' AND $__timeFilter(violation_date) GROUP BY 1 ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Cameras that sent something, each month",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 18,
+    "w": 24,
+    "h": 8
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "barWidthFactor": 0.7,
+      "showPoints": "never",
+      "pointSize": 6,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "spanNulls": false,
+      "axisSoftMin": 0
+     },
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Chicago speed"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#257de0"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Chicago red light"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00b894"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "San Francisco speed"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#6a4ce2"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Canberra"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ee7fac"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT date_trunc('month', violation_date AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS time, CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS metric, count(DISTINCT camera_id) AS \" \" FROM own.camera_days WHERE violations > 0 AND $__timeFilter(violation_date) GROUP BY 1, source ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "type": "table",
+   "title": "The 25 busiest cameras of all time",
+   "description": "Average over the days that have a row.",
+   "gridPos": {
+    "x": 0,
+    "y": 26,
+    "w": 24,
+    "h": 10
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "violations"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT max(address) AS address, CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS cameras, sum(violations) AS violations, round(avg(violations)::numeric, 1) AS \"average a day\", min(violation_date AT TIME ZONE 'UTC')::date::text AS \"first day\", max(violation_date AT TIME ZONE 'UTC')::date::text AS \"last day\"\nFROM own.camera_days WHERE camera_id IS NOT NULL GROUP BY camera_id, source ORDER BY 3 DESC LIMIT 25",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  }
+ ]
+}

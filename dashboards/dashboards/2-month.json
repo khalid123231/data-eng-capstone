@@ -1,0 +1,900 @@
+{
+ "uid": "month",
+ "title": "2 · How the month went",
+ "description": "Every day side by side, so a bad day stands out.",
+ "tags": [
+  "camera-health"
+ ],
+ "timezone": "utc",
+ "schemaVersion": 41,
+ "editable": true,
+ "graphTooltip": 1,
+ "time": {
+  "from": "2026-05-01T00:00:00Z",
+  "to": "2026-05-31T23:59:59Z"
+ },
+ "timepicker": {
+  "hidden": false
+ },
+ "refresh": "",
+ "templating": {
+  "list": [
+   {
+    "name": "source",
+    "label": "Source",
+    "type": "query",
+    "datasource": {
+     "type": "grafana-postgresql-datasource",
+     "uid": "cameras"
+    },
+    "query": "SELECT DISTINCT CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS __text, source AS __value FROM capstone.camera_daily ORDER BY 1",
+    "definition": "SELECT DISTINCT CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS __text, source AS __value FROM capstone.camera_daily ORDER BY 1",
+    "refresh": 1,
+    "sort": 0,
+    "multi": true,
+    "includeAll": true,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "options": []
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "camera-health"
+   ],
+   "asDropdown": false,
+   "title": "",
+   "includeVars": false,
+   "keepTime": false
+  }
+ ],
+ "panels": [
+  {
+   "id": 1,
+   "type": "timeseries",
+   "title": "Cameras by status, each day",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 9
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "lineWidth": 0,
+      "fillOpacity": 100,
+      "barWidthFactor": 0.7,
+      "showPoints": "never",
+      "pointSize": 6,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      },
+      "spanNulls": false,
+      "axisSoftMin": 0
+     },
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "silent"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f18a59"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "spike"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#fbb315"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "normal"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#0aac23"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "too few"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#a3a3a0"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "new"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#d3d3ce"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT day::timestamp AT TIME ZONE 'UTC' AS time, count(*) FILTER (WHERE status = 'silent') AS \"silent\", count(*) FILTER (WHERE status = 'spike') AS \"spike\", count(*) FILTER (WHERE status = 'normal') AS \"normal\", count(*) FILTER (WHERE status = 'too few') AS \"too few\", count(*) FILTER (WHERE status = 'new') AS \"new\" FROM capstone.camera_daily WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') AND source IN ($source) GROUP BY day ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "Share of judged cameras that were silent",
+   "description": "Only cameras that work every day, and only days with at least 20 judged cameras. Above 20% the demo calls it citywide. A gap in a line means too few cameras could be judged.",
+   "gridPos": {
+    "x": 0,
+    "y": 9,
+    "w": 12,
+    "h": 9
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "barWidthFactor": 0.7,
+      "showPoints": "always",
+      "pointSize": 6,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "spanNulls": false,
+      "axisSoftMin": 0
+     },
+     "unit": "percent",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     },
+     "max": 100,
+     "min": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Chicago speed"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#257de0"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Chicago red light"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00b894"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "San Francisco speed"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#6a4ce2"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Canberra"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ee7fac"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT day::timestamp AT TIME ZONE 'UTC' AS time, CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS metric, 100.0 * count(*) FILTER (WHERE status = 'silent') / nullif(count(*), 0) AS \" \" FROM capstone.camera_daily\nWHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') AND source IN ($source) AND status IN ('silent', 'spike', 'normal') AND schedule = 'every day' GROUP BY day, source HAVING count(*) >= 20 ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "table",
+   "title": "What the demo raised",
+   "description": "",
+   "gridPos": {
+    "x": 12,
+    "y": 9,
+    "w": 12,
+    "h": 9
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "what it means"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "citywide": {
+            "color": "#dc3c3d",
+            "text": "✖ Citywide: check the source"
+           },
+           "area quiet": {
+            "color": "#f18a59",
+            "text": "◆ Area quiet: look for something local"
+           },
+           "probably schools closed": {
+            "color": "#a3a3a0",
+            "text": "Probably schools closed: no alert"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "day"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 95
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "silent"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 65
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "judged"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 65
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT day::text AS day, CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS cameras, reading AS \"what it means\", place, silent, judged FROM (WITH judged AS (\n  SELECT * FROM capstone.camera_daily WHERE status IN ('silent', 'spike', 'normal')\n),\ngroups AS (\n  SELECT day, source, schedule, count(*) FILTER (WHERE status = 'silent') AS silent, count(*) AS judged\n  FROM judged GROUP BY day, source, schedule\n),\nareas AS (\n  SELECT day, source, area, count(*) FILTER (WHERE status = 'silent') AS silent, count(*) AS judged\n  FROM judged WHERE schedule = 'every day' AND area IS NOT NULL GROUP BY day, source, area\n)\nSELECT a.day, a.source, a.area AS place, a.silent, a.judged, 'area quiet' AS reading\nFROM areas a JOIN groups g ON g.day = a.day AND g.source = a.source AND g.schedule = 'every day'\nWHERE a.judged >= 3 AND 2 * a.silent >= a.judged AND (g.judged < 20 OR g.silent <= 0.2 * g.judged)\nUNION ALL\nSELECT day, source, 'whole source', silent, judged, 'citywide'\nFROM groups WHERE schedule = 'every day' AND judged >= 20 AND silent > 0.2 * judged\nUNION ALL\nSELECT day, source, 'weekday cameras', silent, judged, 'probably schools closed'\nFROM groups WHERE schedule = 'weekdays' AND 2 * silent > judged\nORDER BY 1, 2, 4 DESC) a WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') AND source IN ($source) ORDER BY day, reading",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "Chicago speed: counted and usual",
+   "description": "Usual adds up each camera's own usual for that weekday.",
+   "gridPos": {
+    "x": 0,
+    "y": 18,
+    "w": 12,
+    "h": 7
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "barWidthFactor": 0.7,
+      "showPoints": "never",
+      "pointSize": 6,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "spanNulls": false,
+      "axisSoftMin": 0
+     },
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "counted"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#257de0"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "usual"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#a3a3a0"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT day::timestamp AT TIME ZONE 'UTC' AS time, sum(violations) AS counted, sum(usual) AS usual FROM capstone.camera_daily\nWHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') AND source = 'chi_speed' GROUP BY day ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Chicago red light: counted and usual",
+   "description": "Usual adds up each camera's own usual for that weekday.",
+   "gridPos": {
+    "x": 12,
+    "y": 18,
+    "w": 12,
+    "h": 7
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "barWidthFactor": 0.7,
+      "showPoints": "never",
+      "pointSize": 6,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "spanNulls": false,
+      "axisSoftMin": 0
+     },
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "counted"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#257de0"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "usual"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#a3a3a0"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT day::timestamp AT TIME ZONE 'UTC' AS time, sum(violations) AS counted, sum(usual) AS usual FROM capstone.camera_daily\nWHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') AND source = 'chi_red' GROUP BY day ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "San Francisco speed: counted and usual",
+   "description": "Usual adds up each camera's own usual for that weekday.",
+   "gridPos": {
+    "x": 0,
+    "y": 25,
+    "w": 12,
+    "h": 7
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "barWidthFactor": 0.7,
+      "showPoints": "never",
+      "pointSize": 6,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "spanNulls": false,
+      "axisSoftMin": 0
+     },
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "counted"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#257de0"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "usual"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#a3a3a0"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT day::timestamp AT TIME ZONE 'UTC' AS time, sum(violations) AS counted, sum(usual) AS usual FROM capstone.camera_daily\nWHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') AND source = 'sf_speed' GROUP BY day ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Canberra: counted and usual",
+   "description": "Usual adds up each camera's own usual for that weekday.",
+   "gridPos": {
+    "x": 12,
+    "y": 25,
+    "w": 12,
+    "h": 7
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "barWidthFactor": 0.7,
+      "showPoints": "never",
+      "pointSize": 6,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "spanNulls": false,
+      "axisSoftMin": 0
+     },
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "counted"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#257de0"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "usual"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#a3a3a0"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT day::timestamp AT TIME ZONE 'UTC' AS time, sum(violations) AS counted, sum(usual) AS usual FROM capstone.camera_daily\nWHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') AND source = 'act_fixed' GROUP BY day ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "type": "table",
+   "title": "Cameras that were silent most often",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 32,
+    "w": 24,
+    "h": 10
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "address"
+      },
+      "properties": [
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open this camera",
+          "url": "/d/camera/4-one-camera?var-camera=${__data.fields.camera_id}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "camera_id"
+      },
+      "properties": [
+       {
+        "id": "custom.hidden",
+        "value": true
+       },
+       {
+        "id": "custom.hideFrom",
+        "value": {
+         "viz": true
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT address, CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS cameras, count(*) FILTER (WHERE status = 'silent') AS \"days silent\", count(*) AS \"days in the table\",\nround(avg(usual)::numeric, 1) AS \"average usual\", max(day) FILTER (WHERE violations > 0)::text AS \"last day it counted\", camera_id FROM capstone.camera_daily WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') AND source IN ($source)\nGROUP BY camera_id, address, source HAVING count(*) FILTER (WHERE status = 'silent') > 0 ORDER BY 3 DESC, 5 DESC LIMIT 100",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  }
+ ]
+}

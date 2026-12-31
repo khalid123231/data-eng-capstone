@@ -1,0 +1,516 @@
+{
+ "uid": "camera",
+ "title": "4 · One camera",
+ "description": "The history of one camera, and why it got its status.",
+ "tags": [
+  "camera-health"
+ ],
+ "timezone": "utc",
+ "schemaVersion": 41,
+ "editable": true,
+ "graphTooltip": 1,
+ "time": {
+  "from": "2026-05-01T00:00:00Z",
+  "to": "2026-05-31T23:59:59Z"
+ },
+ "timepicker": {
+  "hidden": true
+ },
+ "refresh": "",
+ "templating": {
+  "list": [
+   {
+    "name": "camera",
+    "label": "Camera",
+    "type": "query",
+    "datasource": {
+     "type": "grafana-postgresql-datasource",
+     "uid": "cameras"
+    },
+    "query": "SELECT DISTINCT coalesce(address, '(no address)') || ' · ' || camera_id AS __text, camera_id AS __value FROM capstone.camera_daily ORDER BY 1",
+    "definition": "SELECT DISTINCT coalesce(address, '(no address)') || ' · ' || camera_id AS __text, camera_id AS __value FROM capstone.camera_daily ORDER BY 1",
+    "refresh": 1,
+    "sort": 0,
+    "multi": false,
+    "includeAll": false,
+    "current": {
+     "text": "EB 467 BRYANT ST · sf_speed:MTAF037",
+     "value": "sf_speed:MTAF037"
+    },
+    "options": []
+   },
+   {
+    "name": "day",
+    "label": "Day",
+    "type": "query",
+    "datasource": {
+     "type": "grafana-postgresql-datasource",
+     "uid": "cameras"
+    },
+    "query": "SELECT DISTINCT day::text FROM capstone.camera_daily ORDER BY 1 DESC",
+    "definition": "SELECT DISTINCT day::text FROM capstone.camera_daily ORDER BY 1 DESC",
+    "refresh": 1,
+    "sort": 0,
+    "multi": false,
+    "includeAll": false,
+    "current": {
+     "text": "2026-05-13",
+     "value": "2026-05-13"
+    },
+    "options": []
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "camera-health"
+   ],
+   "asDropdown": false,
+   "title": "",
+   "includeVars": false,
+   "keepTime": false
+  }
+ ],
+ "panels": [
+  {
+   "id": 1,
+   "type": "table",
+   "title": "On $day",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 4
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "status"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "silent": {
+            "color": "#f18a59",
+            "text": "◆ silent",
+            "index": 0
+           },
+           "spike": {
+            "color": "#fbb315",
+            "text": "▲ spike",
+            "index": 1
+           },
+           "normal": {
+            "color": "#0aac23",
+            "text": "● normal",
+            "index": 2
+           },
+           "too few": {
+            "color": "#a3a3a0",
+            "text": "· too few",
+            "index": 3
+           },
+           "new": {
+            "color": "#d3d3ce",
+            "text": "▪ new",
+            "index": 4
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background",
+         "mode": "basic"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 110
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT address, coalesce(area, '-') AS area, CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS cameras, schedule, status, violations AS today, usual, days_seen || ' of 8' AS \"same weekdays with a count\" FROM capstone.camera_daily WHERE day = '$day' AND camera_id = '$camera'",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "table",
+   "title": "Why: the 8 same weekdays before",
+   "description": "Usual is the middle value of these eight. With fewer than 6 above 0, the camera counts as new. A missing day counts as 0.",
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 7,
+    "h": 10
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT to_char('$day'::date - 7 * w, 'Dy DD Mon YYYY') AS day, coalesce(s.violations, 0) AS violations FROM generate_series(1, 8) w\nLEFT JOIN own.camera_days s ON s.camera_id = '$camera' AND s.violation_date = ('$day'::date - 7 * w)::timestamp AT TIME ZONE 'UTC' ORDER BY w",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "timeseries",
+   "title": "Counted and usual, May 2026",
+   "description": "",
+   "gridPos": {
+    "x": 7,
+    "y": 4,
+    "w": 17,
+    "h": 10
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "barWidthFactor": 0.7,
+      "showPoints": "always",
+      "pointSize": 6,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "spanNulls": false,
+      "axisSoftMin": 0
+     },
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "counted"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#257de0"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "usual"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#a3a3a0"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT day::timestamp AT TIME ZONE 'UTC' AS time, violations AS counted, usual FROM capstone.camera_daily WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') AND camera_id = '$camera' ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "state-timeline",
+   "title": "Status each day, May 2026",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 24,
+    "h": 5
+   },
+   "options": {
+    "showValue": "auto",
+    "mergeValues": true,
+    "rowHeight": 0.8,
+    "legend": {
+     "showLegend": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "silent": {
+         "color": "#f18a59",
+         "text": "◆ silent",
+         "index": 0
+        },
+        "spike": {
+         "color": "#fbb315",
+         "text": "▲ spike",
+         "index": 1
+        },
+        "normal": {
+         "color": "#0aac23",
+         "text": "● normal",
+         "index": 2
+        },
+        "too few": {
+         "color": "#a3a3a0",
+         "text": "· too few",
+         "index": 3
+        },
+        "new": {
+         "color": "#d3d3ce",
+         "text": "▪ new",
+         "index": 4
+        }
+       }
+      }
+     ],
+     "custom": {
+      "fillOpacity": 100,
+      "lineWidth": 1
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#a3a3a0"
+     }
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT day::timestamp AT TIME ZONE 'UTC' AS time, status FROM capstone.camera_daily WHERE $__timeFilter(day::timestamp AT TIME ZONE 'UTC') AND camera_id = '$camera' ORDER BY 1",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "barchart",
+   "title": "Violations each month, since the data starts",
+   "description": "A month with no rows at all has no bar.",
+   "gridPos": {
+    "x": 0,
+    "y": 19,
+    "w": 15,
+    "h": 9
+   },
+   "options": {
+    "xField": "month",
+    "orientation": "vertical",
+    "stacking": "none",
+    "showValue": "never",
+    "barWidth": 0.75,
+    "barRadius": 0.1,
+    "groupWidth": 0.8,
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    },
+    "xTickLabelRotation": 0
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     },
+     "custom": {
+      "fillOpacity": 100,
+      "lineWidth": 0,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT to_char(m, 'YYYY-MM') AS month, coalesce(v, 0) AS violations FROM (SELECT date_trunc('month', violation_date AT TIME ZONE 'UTC') AS m, sum(violations) AS v FROM own.camera_days WHERE camera_id = '$camera' GROUP BY 1) x ORDER BY 1",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "type": "barchart",
+   "title": "Average by weekday",
+   "description": "Only days that have a row.",
+   "gridPos": {
+    "x": 15,
+    "y": 19,
+    "w": 9,
+    "h": 9
+   },
+   "options": {
+    "xField": "weekday",
+    "orientation": "vertical",
+    "stacking": "none",
+    "showValue": "auto",
+    "barWidth": 0.75,
+    "barRadius": 0.1,
+    "groupWidth": 0.8,
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    },
+    "xTickLabelRotation": 0
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     },
+     "custom": {
+      "fillOpacity": 100,
+      "lineWidth": 0,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT to_char(violation_date AT TIME ZONE 'UTC', 'Dy') AS weekday, round(avg(violations)::numeric, 1) AS \"average\" FROM own.camera_days WHERE camera_id = '$camera' GROUP BY 1, extract(isodow FROM violation_date AT TIME ZONE 'UTC') ORDER BY extract(isodow FROM violation_date AT TIME ZONE 'UTC')",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  }
+ ]
+}

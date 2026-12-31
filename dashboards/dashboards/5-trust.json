@@ -1,0 +1,492 @@
+{
+ "uid": "trust",
+ "title": "5 · Can we trust the data?",
+ "description": "Rows through the pipeline, totals against the cities, and Airflow's runs.",
+ "tags": [
+  "camera-health"
+ ],
+ "timezone": "utc",
+ "schemaVersion": 41,
+ "editable": true,
+ "graphTooltip": 1,
+ "time": {
+  "from": "2026-05-01T00:00:00Z",
+  "to": "2026-05-31T23:59:59Z"
+ },
+ "timepicker": {
+  "hidden": true
+ },
+ "refresh": "",
+ "templating": {
+  "list": [
+   {
+    "name": "day",
+    "label": "Day",
+    "type": "query",
+    "datasource": {
+     "type": "grafana-postgresql-datasource",
+     "uid": "cameras"
+    },
+    "query": "SELECT DISTINCT day::text FROM capstone.camera_daily ORDER BY 1 DESC",
+    "definition": "SELECT DISTINCT day::text FROM capstone.camera_daily ORDER BY 1 DESC",
+    "refresh": 1,
+    "sort": 0,
+    "multi": false,
+    "includeAll": false,
+    "current": {
+     "text": "2024-08-27",
+     "value": "2024-08-27"
+    },
+    "options": []
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "camera-health"
+   ],
+   "asDropdown": false,
+   "title": "",
+   "includeVars": false,
+   "keepTime": false
+  }
+ ],
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Rows through the four tasks on $day",
+   "description": "During Proof 2, left out becomes 0 and bad rows left becomes 1. The run stops and saved does not change. Press Proof 1 to put it right.",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 4
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value_and_name",
+    "orientation": "vertical",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT r.n AS \"copied (raw)\", r.n - c.n AS \"left out\", c.n AS \"kept (clean)\", c.bad AS \"bad rows left\", s.n - r.cams AS \"cameras that sent nothing\", s.n AS \"saved\" FROM\n(SELECT count(*) n, count(DISTINCT camera_id) cams FROM capstone.camera_days_raw WHERE run_day = '$day') r,\n(SELECT count(*) n, count(*) FILTER (WHERE camera_id IS NULL OR violations IS NULL OR violations < 0) bad FROM capstone.camera_days_clean WHERE run_day = '$day') c,\n(SELECT count(*) n FROM capstone.camera_daily WHERE day = '$day') s",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "table",
+   "title": "Do our totals match the cities' own?",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 14,
+    "h": 7
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "locale",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "WITH ours AS (SELECT source, count(*) AS n, sum(violations) AS total FROM own.camera_days GROUP BY source),\ncity AS (SELECT CASE t WHEN 'speed_cams' THEN 'chi_speed' WHEN 'red_cams' THEN 'chi_red' WHEN 'sf_cams' THEN 'sf_speed' ELSE 'act_fixed' END AS source, n, total FROM own.source_totals)\nSELECT CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS cameras, o.n AS \"camera-days\", o.total AS \"our violations\", c.total AS \"city's violations\", CASE WHEN o.total = c.total THEN '✓ same' ELSE '✗ different' END AS \"check\"\nFROM ours o JOIN city c USING (source) ORDER BY o.n DESC",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "table",
+   "title": "How fresh is each source?",
+   "description": "The files are downloaded once, when the demo is first started. The cities publish at different speeds.",
+   "gridPos": {
+    "x": 14,
+    "y": 4,
+    "w": 10,
+    "h": 7
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT CASE source WHEN 'chi_speed' THEN 'Chicago speed' WHEN 'chi_red' THEN 'Chicago red light' WHEN 'sf_speed' THEN 'San Francisco speed' WHEN 'act_fixed' THEN 'Canberra' END AS cameras, min(violation_date AT TIME ZONE 'UTC')::date::text AS \"first day\", max(violation_date AT TIME ZONE 'UTC')::date::text AS \"last day\", count(DISTINCT camera_id) AS \"cameras in it\" FROM own.camera_days GROUP BY source ORDER BY 3",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "barchart",
+   "title": "Rows with no camera ID, by year",
+   "description": "These are the rows clean_day leaves out.",
+   "gridPos": {
+    "x": 0,
+    "y": 11,
+    "w": 14,
+    "h": 8
+   },
+   "options": {
+    "xField": "year",
+    "orientation": "vertical",
+    "stacking": "none",
+    "showValue": "auto",
+    "barWidth": 0.75,
+    "barRadius": 0.1,
+    "groupWidth": 0.8,
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    },
+    "xTickLabelRotation": 0
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     },
+     "custom": {
+      "fillOpacity": 100,
+      "lineWidth": 0,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "year"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "string"
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT y::text AS year, count(s.*) AS rows FROM generate_series(2014, 2026) y LEFT JOIN own.camera_days s ON s.camera_id IS NULL AND extract(year FROM s.violation_date AT TIME ZONE 'UTC') = y GROUP BY y ORDER BY y",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "table",
+   "title": "Rows left out on $day",
+   "description": "",
+   "gridPos": {
+    "x": 14,
+    "y": 11,
+    "w": 10,
+    "h": 8
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT source, coalesce(camera_id, '(empty)') AS camera_id, address, violations FROM capstone.camera_days_raw WHERE run_day = '$day' AND (camera_id IS NULL OR violations IS NULL OR violations < 0)",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "type": "table",
+   "title": "Rows each day",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 19,
+    "w": 12,
+    "h": 11
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "cameras"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "cameras"
+     },
+     "rawSql": "SELECT r.day::text AS day, r.n AS copied, r.n - coalesce(c.n, 0) AS \"left out\", coalesce(c.n, 0) AS kept, coalesce(s.n, 0) - r.cams AS \"sent nothing\", coalesce(s.n, 0) AS saved\nFROM (SELECT run_day AS day, count(*) n, count(DISTINCT camera_id) cams FROM capstone.camera_days_raw GROUP BY 1) r LEFT JOIN (SELECT run_day AS day, count(*) n FROM capstone.camera_days_clean GROUP BY 1) c USING (day) LEFT JOIN (SELECT day, count(*) n FROM capstone.camera_daily GROUP BY 1) s USING (day) ORDER BY 1 DESC",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "type": "table",
+   "title": "Airflow's latest runs",
+   "description": "Press Proof 2 in the notebook, then refresh this page: the run turns red here too.",
+   "gridPos": {
+    "x": 12,
+    "y": 19,
+    "w": 12,
+    "h": 11
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "state"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "success": {
+            "color": "#0aac23",
+            "text": "✓ success"
+           },
+           "failed": {
+            "color": "#dc3c3d",
+            "text": "✗ failed"
+           },
+           "running": {
+            "color": "#257de0",
+            "text": "▶ running"
+           },
+           "queued": {
+            "color": "#a3a3a0",
+            "text": "queued"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background",
+         "mode": "basic"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 105
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "airflow"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "airflow"
+     },
+     "rawSql": "SELECT to_char(logical_date AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS \"day it ran for\", state, run_type AS \"started by\", to_char(start_date AT TIME ZONE 'Asia/Riyadh', 'DD Mon HH24:MI:SS') AS \"started (Riyadh)\",\n(SELECT round(sum(duration)::numeric, 1) FROM task_instance t WHERE t.dag_id = r.dag_id AND t.run_id = r.run_id) AS \"seconds in tasks\" FROM dag_run r WHERE dag_id = 'capstone_daily' ORDER BY start_date DESC NULLS FIRST LIMIT 60",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "type": "barchart",
+   "title": "Average time for each task",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 30,
+    "w": 24,
+    "h": 7
+   },
+   "options": {
+    "xField": "task",
+    "orientation": "horizontal",
+    "stacking": "none",
+    "showValue": "auto",
+    "barWidth": 0.75,
+    "barRadius": 0.1,
+    "groupWidth": 0.8,
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    },
+    "xTickLabelRotation": 0
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#257de0"
+     },
+     "custom": {
+      "fillOpacity": 100,
+      "lineWidth": 0,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "airflow"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "airflow"
+     },
+     "rawSql": "SELECT task_id AS task, round(avg(duration)::numeric, 2) AS seconds FROM task_instance WHERE dag_id = 'capstone_daily' AND state = 'success' GROUP BY 1\nORDER BY array_position(ARRAY['copy_day', 'clean_day', 'check_day', 'save_day'], task_id::text)",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ]
+  }
+ ]
+}
