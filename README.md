@@ -31,15 +31,20 @@ To set the live map back to 00:00, run `bash start.sh` again and reload the page
 
 ## All the pages
 
-They open on the computer that runs the demo, and none needs a login.
+`bash start.sh` starts all of these. They open on the computer that runs the demo, and none needs a login.
 
 | Page | Address |
 |:---|:---|
 | **Notebook**, the one to present from | http://localhost:8096 |
 | Live map | http://localhost:8095 |
 | Airflow, the four daily tasks | http://localhost:8079/dags/capstone_daily |
+| Flink, the live job and its windows | http://localhost:8098 |
+| Kafka, the live topics and messages | http://localhost:8099 |
+| Postgres, the tables and SQL | http://localhost:8094 |
 
-The [dashboards](dashboards/README.md) are extra. Start them after the demo with `bash dashboards/start.sh`:
+The Kafka and Postgres pages are read only. The Flink page can cancel the live job. If that happens, run `bash start.sh` again.
+
+The Grafana [dashboards](dashboards/README.md) are an extra on top. Start them after the demo with `bash dashboards/start.sh`:
 
 | Dashboard | Address |
 |:---|:---|
@@ -64,7 +69,7 @@ docker compose down -v && rm -rf data
 
 ## If something goes wrong
 
-- **A port is already in use:** choose others, for example `NOTEBOOK_PORT=9096 MAPS_PORT=9095 AIRFLOW_PORT=9079 bash start.sh`.
+- **A port is already in use:** choose others, for example `NOTEBOOK_PORT=9096 MAPS_PORT=9095 AIRFLOW_PORT=9079 FLINK_PORT=9098 KAFKA_UI_PORT=9099 PGWEB_PORT=9094 bash start.sh`.
 - **A download stops:** run `bash start.sh` again. It continues with the files that are missing.
 - **The live part does not work:** choose **Recorded run** in the live part.
 
