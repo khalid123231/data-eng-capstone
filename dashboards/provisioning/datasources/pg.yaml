@@ -1,0 +1,4 @@
+apiVersion: 1
+datasources:
+  - {name: Cameras, uid: cameras, type: grafana-postgresql-datasource, url: "postgres:5432", user: dash, isDefault: true, jsonData: {database: rides, sslmode: disable, postgresVersion: 1500, maxOpenConns: 6}, secureJsonData: {password: dash}}
+  - {name: Airflow runs, uid: airflow, type: grafana-postgresql-datasource, url: "postgres:5432", user: dash, jsonData: {database: airflow, sslmode: disable, postgresVersion: 1500, maxOpenConns: 3}, secureJsonData: {password: dash}}

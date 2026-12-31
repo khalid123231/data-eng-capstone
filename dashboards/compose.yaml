@@ -1,0 +1,30 @@
+# Dashboards on top of the camera health demo. The demo runs the same with or without them.
+name: camera-dashboards
+services:
+  grafana:
+    image: grafana/grafana:13.2.3
+    ports: ["127.0.0.1:${GRAFANA_PORT:-8097}:3000"]
+    mem_limit: 1g
+    environment:
+      # No login: it only listens on this computer, and the database login is read-only
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Editor
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_USERS_DEFAULT_THEME: light
+      GF_DATE_FORMATS_DEFAULT_TIMEZONE: UTC
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dash/1-today.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ./dashboards:/dash:ro
+      - grafana:/var/lib/grafana
+    networks: [demo]
+networks:
+  demo: {name: camera-health-demo_default, external: true}
+volumes:
+  grafana:
